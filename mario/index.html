@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Local LLM Mario Lab — 슈퍼 마리오 클론 플레이 목록</title>
+<meta name="description" content="LLM이 단일 HTML로 만든 슈퍼 마리오 클론 모음 (Qwen3.8-27B FP8 / Qwen3.8-Flash-Next / Qwen4-35B FP8). AMD Strix Halo 128GB + llama.cpp.">
+<style>
+  :root{--bg:#14161a;--panel:#1c1f25;--edge:#2b3038;--ink:#e8eaed;--dim:#9aa3ad;--acc:#6cc24a;--warn:#e0a33c;--bad:#e2564a}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 ui-monospace,SFMono-Regular,Menlo,"D2Coding","Courier New",monospace}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 20px 60px}
+  header h1{margin:0 0 6px;font-size:26px;letter-spacing:.02em}
+  header h1 b{color:var(--acc)}
+  .prompt{display:inline-block;margin:10px 0 4px;padding:7px 12px;border:1px solid var(--edge);border-left:3px solid var(--acc);background:var(--panel);border-radius:4px;font-size:14px}
+  .prompt code{color:var(--acc)}
+  .hw{color:var(--dim);font-size:13px;margin:4px 0 0}
+  .notice{margin:16px 0 0;padding:12px 14px;border:1px solid var(--edge);border-left:3px solid var(--warn);background:var(--panel);border-radius:4px;font-size:13.5px;color:#cfd4d9}
+  .stat{margin-top:8px;font-size:12.5px;color:var(--dim)}
+  .stat b.ok{color:var(--acc)} .stat b.bad{color:var(--bad)}
+  .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:20px 0 14px}
+  input#q{flex:1;min-width:220px;padding:10px 12px;background:var(--panel);border:1px solid var(--edge);border-radius:4px;color:var(--ink);font:inherit}
+  input#q:focus{outline:none;border-color:var(--acc)}
+  .chips{display:flex;gap:6px}
+  .chip{padding:8px 11px;background:var(--panel);border:1px solid var(--edge);border-radius:4px;color:var(--dim);font:inherit;font-size:13px;cursor:pointer}
+  .chip.on{color:var(--bg);background:var(--acc);border-color:var(--acc);font-weight:700}
+  .cnt{color:var(--dim);font-size:13px;white-space:nowrap}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(268px,1fr));gap:12px}
+  .card{display:flex;flex-direction:column;gap:6px;padding:14px;background:var(--panel);border:1px solid var(--edge);border-left:3px solid var(--acc);border-radius:6px;transition:.14s}
+  .card.broken{border-left-color:var(--bad)} .card.partial{border-left-color:var(--warn)}
+  .card:hover{border-color:var(--acc);transform:translateY(-2px);box-shadow:0 6px 18px #0006}
+  .top{display:flex;align-items:baseline;gap:8px}
+  .num{font-size:12px;color:var(--bg);background:var(--acc);border-radius:3px;padding:2px 6px;font-weight:700}
+  .card.broken .num{background:var(--bad)} .card.partial .num{background:var(--warn)}
+  .name{font-weight:700;font-size:15px;word-break:break-word}
+  .t{color:var(--dim);font-size:13px;word-break:break-word}
+  .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+  .tag{font-size:11px;padding:2px 7px;border:1px solid var(--edge);border-radius:999px;color:var(--dim)}
+  .tag.ok{color:var(--acc);border-color:#33502c}
+  .tag.warn{color:var(--warn);border-color:#5a4620}
+  .tag.bad{color:var(--bad);border-color:#5a2b27}
+  .why{font-size:12px;color:#c78b85;word-break:break-word}
+  .play{margin-top:8px;font-size:12px;color:var(--acc)}
+  .card.broken .play{color:var(--bad)}
+  .labs{margin:10px 0 0;font-size:13px;color:var(--dim)}
+  .labs a{color:var(--acc)} .labs b{color:var(--ink)}
+  .labs .here{color:var(--ink);border-bottom:1px solid var(--acc)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Local LLM <b>Mario</b> Lab</h1>
+  <div>카드를 누르면 새 탭에서 바로 플레이됩니다.</div>
+  <div class="labs">다른 실험 &nbsp;·&nbsp; <a href="/local-llm-minecraft-test/">🧱 Minecraft <b>44</b></a> &nbsp;·&nbsp; <span class="here">🍄 Mario <b>4</b></span></div>
+  <div class="prompt">Prompt &rarr; <code>"Super Mario Bros 클론 → 단일 HTML (원문 프롬프트는 확인 후 기재)"</code></div>
+  <p class="hw">HW: AMD Ryzen AI Max+ 395 “Strix Halo” (128 GB unified memory) · llama.cpp &nbsp;·&nbsp; <a href="https://github.com/bluepaun/local-llm-minecraft-test" style="color:var(--acc)">GitHub</a></p>
+  <div class="notice">모든 결과물은 <b>모델 원샷 수준</b>을 확인하려고 프롬프트를 <b>딱 한 번</b>만 적용해 얻은 것입니다. 추가 지시·수정·디버깅을 하지 않았으므로 <b>일부 항목은 실행에 실패할 수 있습니다</b>. 아래 상태 배지는 headless Chrome 자동 스모크 테스트 결과입니다. <br>※ Mario 실험의 정확한 프롬프트 원문은 확인 되는 대로 이 자리에 그대로 기재합니다.<div class="stat">집계: <b class="ok">4 실행 확인</b> · <b>0 부분 동작</b> · <b class="bad">0 실행 실패</b></div></div>
+</header>
+
+<div class="bar">
+  <input id="q" placeholder="filter — model / quant / title (예: qwen, gemma, q4, 실패)" autocomplete="off">
+  <div class="chips">
+    <button class="chip on" data-f="">전체</button>
+    <button class="chip" data-f="status:ok">실행 확인</button>
+    <button class="chip" data-f="status:broken">실행 실패</button>
+  </div>
+  <span class="cnt" id="cnt"></span>
+</div>
+
+<main class="grid" id="grid"></main>
+</div>
+
+<script>
+const G = [{"id": "01-qwen3.8-27b-fp8", "num": "01", "path": "mario/01-qwen3.8-27b-fp8/index.html", "title": "Super Pi Bros", "label": "Qwen3.8-27B · FP8", "size": 33260, "date": "2026-12-04", "single": true, "cdn": false, "status": "ok", "note": ""}, {"id": "02-qwen3.8-flash-next-helogen", "num": "02", "path": "mario/02-qwen3.8-flash-next-helogen/index.html", "title": "SUPER PI BROS — World 1-1", "label": "Qwen3.8-Flash-Next · Halogen", "size": 38179, "date": "2026-12-04", "single": true, "cdn": false, "status": "ok", "note": ""}, {"id": "03-qwen3.8-flash-next-iq3-s", "num": "03", "path": "mario/03-qwen3.8-flash-next-iq3-s/index.html", "title": "Super Pixel Bros — World 1-1", "label": "Qwen3.8-Flash-Next · IQ3_S (Strata)", "size": 38154, "date": "2026-12-04", "single": true, "cdn": false, "status": "ok", "note": ""}, {"id": "04-qwen4-35b-fp8", "num": "04", "path": "mario/04-qwen4-35b-fp8/index.html", "title": "Super Mario Mini", "label": "Qwen4-35B · FP8", "size": 17416, "date": "2026-12-04", "single": true, "cdn": false, "status": "ok", "note": ""}];
+const BASE = "../";
+const LB = {ok:['✓ 실행 확인','ok'], partial:['⚠ 부분 동작','warn'], broken:['⛔ 실행 실패','bad'], unchecked:['미검사','']};
+const grid = document.getElementById('grid'), q = document.getElementById('q'), cnt = document.getElementById('cnt');
+let chip = '';
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function render(){
+  const f = q.value.toLowerCase().trim();
+  const list = G.filter(g=>{
+    if(chip && 'status:'+g.status !== chip) return false;
+    if(!f) return true;
+    return (g.num+' '+g.label+' '+g.title+' '+(g.single?'single':'multi')+' '+(g.cdn?'three.js cdn':'inline')+' '+LB[g.status][0]+' '+g.note).toLowerCase().includes(f);
+  });
+  cnt.textContent = list.length + ' / ' + G.length + ' games';
+  grid.innerHTML = list.map(g=>`<a class="card ${g.status}" href="${BASE}${g.path}" target="_blank" rel="noopener">
+    <div class="top"><span class="num">${g.num}</span><span class="name">${esc(g.label)}</span></div>
+    <div class="t">${esc(g.title)}</div>
+    <div class="meta">
+      <span class="tag ${LB[g.status][1]}">${LB[g.status][0]}</span>
+      <span class="tag ${g.single?'ok':''}">${g.single?'single file':'multi file'}</span>
+      ${g.cdn?'<span class="tag warn">three.js CDN</span>':'<span class="tag">no CDN</span>'}
+      <span class="tag">${(g.size/1024).toFixed(1)} KB</span>
+    </div>
+    ${g.note?`<div class="why">${esc(g.note)}</div>`:''}
+    <div class="play">${g.status==='broken'?'⚠ 새 탭에서 오류만 보일 수 있음':'▶ 새 탭에서 실행'}</div></a>`).join('');
+}
+q.addEventListener('input',render);
+document.querySelectorAll('.chip').forEach(c=>c.addEventListener('click',()=>{
+  chip=c.dataset.f; document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===c)); render();}));
+render();
+</script>
+</body>
+</html>

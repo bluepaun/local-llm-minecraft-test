@@ -10,6 +10,8 @@
 상태 열은 headless Chrome으로 각 페이지를 실제로 띄워 렌더 루프 동작·catch되지 않은 오류를 자동 확인한 결과이며,
 플레이 품질까지 검증한 것은 아닙니다.
 
+**같은 저장소의 다른 실험:** **[🧱 Minecraft](https://bluepaun.github.io/local-llm-minecraft-test/)** · [🍄 Mario](https://bluepaun.github.io/local-llm-minecraft-test/mario/)
+
 | # | 게임 | 파일 | 실행 상태 | 크기 |
 |---|---|---|---|---|
 | 001 | `001-nemotron-3-super-120b-ud-q4-k-xl` | multi | ✅ 실행 확인 | 1.5 KB |

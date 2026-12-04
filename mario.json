@@ -1,0 +1,46 @@
+[
+ {
+  "id": "01-qwen3.8-27b-fp8",
+  "num": "01",
+  "path": "mario/01-qwen3.8-27b-fp8/index.html",
+  "title": "Super Pi Bros",
+  "label": "Qwen3.8-27B · FP8",
+  "size": 33260,
+  "date": "2026-12-04",
+  "single": true,
+  "cdn": false
+ },
+ {
+  "id": "02-qwen3.8-flash-next-helogen",
+  "num": "02",
+  "path": "mario/02-qwen3.8-flash-next-helogen/index.html",
+  "title": "SUPER PI BROS — World 1-1",
+  "label": "Qwen3.8-Flash-Next · Halogen",
+  "size": 38179,
+  "date": "2026-12-04",
+  "single": true,
+  "cdn": false
+ },
+ {
+  "id": "03-qwen3.8-flash-next-iq3-s",
+  "num": "03",
+  "path": "mario/03-qwen3.8-flash-next-iq3-s/index.html",
+  "title": "Super Pixel Bros — World 1-1",
+  "label": "Qwen3.8-Flash-Next · IQ3_S (Strata)",
+  "size": 38154,
+  "date": "2026-12-04",
+  "single": true,
+  "cdn": false
+ },
+ {
+  "id": "04-qwen4-35b-fp8",
+  "num": "04",
+  "path": "mario/04-qwen4-35b-fp8/index.html",
+  "title": "Super Mario Mini",
+  "label": "Qwen4-35B · FP8",
+  "size": 17416,
+  "date": "2026-12-04",
+  "single": true,
+  "cdn": false
+ }
+]

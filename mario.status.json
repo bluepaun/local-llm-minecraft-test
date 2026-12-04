@@ -1,0 +1,26 @@
+[
+ {
+  "id": "01-qwen3.8-27b-fp8",
+  "path": "mario/01-qwen3.8-27b-fp8/index.html",
+  "status": "ok",
+  "note": ""
+ },
+ {
+  "id": "02-qwen3.8-flash-next-helogen",
+  "path": "mario/02-qwen3.8-flash-next-helogen/index.html",
+  "status": "ok",
+  "note": ""
+ },
+ {
+  "id": "03-qwen3.8-flash-next-iq3-s",
+  "path": "mario/03-qwen3.8-flash-next-iq3-s/index.html",
+  "status": "ok",
+  "note": ""
+ },
+ {
+  "id": "04-qwen4-35b-fp8",
+  "path": "mario/04-qwen4-35b-fp8/index.html",
+  "status": "ok",
+  "note": ""
+ }
+]
