@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mini Minecraft</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:monospace}
+  #overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);color:#fff;display:flex;
+    flex-direction:column;align-items:center;justify-content:center;cursor:pointer;z-index:10;text-align:center}
+  #overlay h1{font-size:42px;margin:0 0 12px;text-shadow:2px 2px 0 #2a2}
+  #overlay p{margin:4px;font-size:15px;color:#ccc}
+  #crosshair{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:#fff;
+    font-size:20px;pointer-events:none;z-index:5;text-shadow:0 0 2px #000}
+  #hotbar{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:4px;z-index:5}
+  .slot{width:46px;height:46px;background:rgba(0,0,0,.45);border:2px solid #666;border-radius:4px;
+    display:flex;align-items:center;justify-content:center;position:relative}
+  .slot.sel{border-color:#fff}
+  .slot img{width:34px;height:34px;image-rendering:pixelated}
+  .slot span{position:absolute;top:1px;left:3px;color:#ddd;font-size:10px}
+</style>
+</head>
+<body>
+<div id="overlay">
+  <h1>MINI CRAFT</h1>
+  <p>Click to play</p>
+  <p>WASD move &nbsp;·&nbsp; SPACE jump &nbsp;·&nbsp; MOUSE look</p>
+  <p>LEFT CLICK break &nbsp;·&nbsp; RIGHT CLICK place &nbsp;·&nbsp; 1–7 select block &nbsp;·&nbsp; ESC menu</p>
+</div>
+<div id="crosshair">+</div>
+<div id="hotbar"></div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+
+// ---------- world storage ----------
+const W = 64, D = 64, SEA = 6;
+const world = new Map();                       // "x,y,z" -> block type id
+const key = (x, y, z) => x + ',' + y + ',' + z;
+const get = (x, y, z) => world.get(key(x, y, z)) || 0;
+const set = (x, y, z, t) => t ? world.set(key(x, y, z), t) : world.delete(key(x, y, z));
+
+// ---------- block types ----------
+// 1 grass, 2 dirt, 3 stone, 4 planks, 5 wood, 6 leaves, 7 sand, 8 water
+const TYPES = {
+  1: { name: 'Grass',  hotbar: true },
+  2: { name: 'Dirt',   hotbar: true },
+  3: { name: 'Stone',  hotbar: true },
+  4: { name: 'Planks', hotbar: true },
+  5: { name: 'Wood',   hotbar: true },
+  6: { name: 'Leaves', hotbar: true },
+  7: { name: 'Sand',   hotbar: true },
+  8: { name: 'Water',  hotbar: false },
+};
+
+// ---------- procedural 16x16 pixel textures ----------
+function makeTex(hex, jitter, draw) {
+  const c = document.createElement('canvas'); c.width = c.height = 16;
+  const g = c.getContext('2d');
+  const n = parseInt(hex.slice(1), 16), r0 = n >> 16 & 255, g0 = n >> 8 & 255, b0 = n & 255;
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    const v = (Math.random() * 2 - 1) * jitter;
+    g.fillStyle = `rgb(${r0 + v | 0},${g0 + v | 0},${b0 + v | 0})`;
+    g.fillRect(x, y, 1, 1);
+  }
+  if (draw) draw(g);
+  const t = new THREE.CanvasTexture(c);
+  t.magFilter = t.minFilter = THREE.NearestFilter;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.canvas = c;
+  return t;
+}
+const lam = (tex, opts = {}) => new THREE.MeshLambertMaterial({ map: tex, ...opts });
+
+const texGrassTop = makeTex('#5da33a', 22);
+const texDirt     = makeTex('#79553a', 18);
+const texGrassSide = makeTex('#79553a', 18, g => {           // dirt with grass fringe
+  for (let x = 0; x < 16; x++) {
+    const d = 2 + (Math.random() * 3 | 0);
+    for (let y = 0; y < d; y++) {
+      const v = (Math.random() * 2 - 1) * 22;
+      g.fillStyle = `rgb(${93 + v | 0},${163 + v | 0},${58 + v | 0})`;
+      g.fillRect(x, y, 1, 1);
+    }
+  }
+});
+const texStone  = makeTex('#8a8a8a', 16);
+const texPlanks = makeTex('#b8945f', 12, g => { g.fillStyle = '#8a6a3d'; for (let y = 3; y < 16; y += 4) g.fillRect(0, y, 16, 1); });
+const texWood   = makeTex('#6b4f2d', 10, g => { g.fillStyle = '#54401f'; for (let x = 0; x < 16; x += 4) g.fillRect(x, 0, 1, 16); });
+const texWoodTop = makeTex('#7a5c36', 10, g => { g.strokeStyle = '#54401f'; g.strokeRect(2.5, 2.5, 11, 11); g.strokeRect(6.5, 6.5, 3, 3); });
+const texLeaves = makeTex('#3e7a2a', 26, g => { g.fillStyle = '#2c5c1c'; for (let i = 0; i < 24; i++) g.fillRect(Math.random() * 16 | 0, Math.random() * 16 | 0, 1, 1); });
+const texSand   = makeTex('#d9cf94', 14);
+const texWater  = makeTex('#3d6ed9', 8);
+
+const MAT = {
+  1: [lam(texGrassSide), lam(texGrassSide), lam(texGrassTop), lam(texDirt), lam(texGrassSide), lam(texGrassSide)],
+  2: lam(texDirt), 3: lam(texStone), 4: lam(texPlanks),
+  5: [lam(texWood), lam(texWood), lam(texWoodTop), lam(texWoodTop), lam(texWood), lam(texWood)],
+  6: lam(texLeaves), 7: lam(texSand),
+  8: lam(texWater, { transparent: true, opacity: 0.6, depthWrite: false }),
+};
+const ICON_TEX = { 1: texGrassTop, 2: texDirt, 3: texStone, 4: texPlanks, 5: texWood, 6: texLeaves, 7: texSand };
+
+// ---------- terrain generation ----------
+function hash(x, z) {
+  let n = (x * 374761393 + z * 668265263) | 0;
+  n = Math.imul(n ^ (n >>> 13), 1274126177);
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+}
+function vnoise(x, z) {
+  const xi = Math.floor(x), zi = Math.floor(z), xf = x - xi, zf = z - zi;
+  const u = xf * xf * (3 - 2 * xf), v = zf * zf * (3 - 2 * zf);
+  return hash(xi, zi) * (1 - u) * (1 - v) + hash(xi + 1, zi) * u * (1 - v)
+       + hash(xi, zi + 1) * (1 - u) * v + hash(xi + 1, zi + 1) * u * v;
+}
+const heightAt = (x, z) => Math.max(1, Math.round(4 + 8 * vnoise(x * 0.045, z * 0.045) + 4 * vnoise(x * 0.11, z * 0.11)));
+
+for (let x = 0; x < W; x++) for (let z = 0; z < D; z++) {
+  const h = heightAt(x, z);
+  for (let y = 0; y <= h; y++)
+    set(x, y, z, y === h ? (h <= SEA + 1 ? 7 : 1) : y >= h - 2 ? 2 : 3);
+  for (let y = h + 1; y <= SEA; y++) set(x, y, z, 8);   // water
+}
+// trees
+for (let x = 3; x < W - 3; x++) for (let z = 3; z < D - 3; z++) {
+  const h = heightAt(x, z);
+  if (h > SEA + 1 && hash(x * 7, z * 13) > 0.985) {
+    const th = 4 + (hash(x, z) * 2 | 0);
+    for (let y = h + 1; y <= h + th; y++) set(x, y, z, 5);
+    for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) for (let dy = -2; dy <= 2; dy++) {
+      const d = dx * dx + dy * dy * 1.5 + dz * dz;
+      if (d <= 5.5 && hash(x + dx * 31, z + dz * 17 + dy) > 0.15) {
+        const lx = x + dx, ly = h + th + dy, lz = z + dz;
+        if (!get(lx, ly, lz)) set(lx, ly, lz, 6);
+      }
+    }
+  }
+}
+
+// ---------- three.js scene ----------
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87ceeb);
+scene.fog = new THREE.Fog(0x87ceeb, 50, 110);
+const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 500);
+camera.rotation.order = 'YXZ';
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(devicePixelRatio);
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xcfe5ff, 0x8a7f5f, 1.1));
+const sun = new THREE.DirectionalLight(0xfff2d0, 1.6);
+sun.position.set(60, 100, 30);
+scene.add(sun);
+
+// chunked instanced rendering, one InstancedMesh per block type
+const box = new THREE.BoxGeometry(1, 1, 1);
+let blockMeshes = [];
+const isOpaque = t => t && t !== 8;
+function exposed(x, y, z) {
+  const t = get(x, y, z);
+  for (const [dx, dy, dz] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]) {
+    const n = get(x + dx, y + dy, z + dz);
+    if (!n || n === 8) return true;      // air or see-through water neighbor
+  }
+  return false;
+}
+function rebuild() {
+  for (const m of blockMeshes) { scene.remove(m); m.geometry !== box && m.geometry.dispose(); m.dispose(); }
+  blockMeshes = [];
+  const buckets = {};
+  for (const [k, t] of world) {
+    const [x, y, z] = k.split(',').map(Number);
+    if (!exposed(x, y, z)) continue;
+    (buckets[t] ||= []).push([x, y, z]);
+  }
+  const m4 = new THREE.Matrix4();
+  for (const [t, list] of Object.entries(buckets)) {
+    const mesh = new THREE.InstancedMesh(box, MAT[t], list.length);
+    list.forEach(([x, y, z], i) => mesh.setMatrixAt(i, m4.makeTranslation(x + 0.5, y + 0.5, z + 0.5)));
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.frustumCulled = false;
+    scene.add(mesh);
+    blockMeshes.push(mesh);
+  }
+}
+rebuild();
+
+// block highlight outline
+const outline = new THREE.LineSegments(
+  new THREE.EdgesGeometry(new THREE.BoxGeometry(1.002, 1.002, 1.002)),
+  new THREE.LineBasicMaterial({ color: 0x000000 }));
+outline.visible = false;
+scene.add(outline);
+
+// ---------- player ----------
+function findSpawn() {
+  for (let r = 0; r < 24; r++) for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) {
+    const x = (W / 2 | 0) + dx, z = (D / 2 | 0) + dz;
+    if (x < 2 || z < 2 || x >= W - 2 || z >= D - 2) continue;
+    const h = heightAt(x, z);
+    let clear = h > SEA;
+    for (let y = h + 1; clear && y <= h + 6; y++) if (get(x, y, z)) clear = false;
+    if (clear) return new THREE.Vector3(x + 0.5, h + 1.1, z + 0.5);
+  }
+  return new THREE.Vector3(W / 2 + 0.5, heightAt(W / 2 | 0, D / 2 | 0) + 2.2, D / 2 + 0.5);
+}
+const SPAWN = findSpawn();
+const player = { pos: SPAWN.clone(), vel: new THREE.Vector3() };
+const HW = 0.3, PH = 1.8, EYE = 1.62;
+let yaw = 0, pitch = 0, onGround = false;
+
+function collides(p) {
+  for (let x = Math.floor(p.x - HW); x <= Math.floor(p.x + HW); x++)
+    for (let y = Math.floor(p.y); y <= Math.floor(p.y + PH); y++)
+      for (let z = Math.floor(p.z - HW); z <= Math.floor(p.z + HW); z++)
+        if (isOpaque(get(x, y, z))) return true;
+  return false;
+}
+
+// ---------- input ----------
+const keysDown = {};
+let hotbarSel = 1;
+const hotbarIds = Object.keys(TYPES).filter(t => TYPES[t].hotbar).map(Number);
+
+const overlay = document.getElementById('overlay');
+overlay.addEventListener('click', () => renderer.domElement.requestPointerLock());
+document.addEventListener('pointerlockchange', () => {
+  overlay.style.display = document.pointerLockElement ? 'none' : 'flex';
+});
+document.addEventListener('mousemove', e => {
+  if (!document.pointerLockElement) return;
+  yaw -= e.movementX * 0.0025;
+  pitch = Math.max(-1.55, Math.min(1.55, pitch - e.movementY * 0.0025));
+});
+document.addEventListener('keydown', e => {
+  keysDown[e.code] = true;
+  const n = parseInt(e.key);
+  if (n >= 1 && n <= hotbarIds.length) selectSlot(n - 1);
+});
+document.addEventListener('keyup', e => keysDown[e.code] = false);
+document.addEventListener('contextmenu', e => e.preventDefault());
+
+const raycaster = new THREE.Raycaster();
+raycaster.far = 6;
+function pick() {
+  raycaster.setFromCamera({ x: 0, y: 0 }, camera);
+  const hit = raycaster.intersectObjects(blockMeshes, false)[0];
+  if (!hit) return null;
+  const n = hit.face.normal;
+  const p = hit.point;
+  return {
+    del: [Math.floor(p.x - n.x * 0.5), Math.floor(p.y - n.y * 0.5), Math.floor(p.z - n.z * 0.5)],
+    add: [Math.floor(p.x + n.x * 0.5), Math.floor(p.y + n.y * 0.5), Math.floor(p.z + n.z * 0.5)],
+  };
+}
+document.addEventListener('mousedown', e => {
+  if (!document.pointerLockElement) return;
+  const hit = pick();
+  if (!hit) return;
+  if (e.button === 0) {                                   // break
+    const [x, y, z] = hit.del;
+    if (get(x, y, z) !== 0) { set(x, y, z, 0); rebuild(); }
+  } else if (e.button === 2) {                            // place
+    const [x, y, z] = hit.add;
+    const overlapsPlayer =
+      x + 1 > player.pos.x - HW && x < player.pos.x + HW &&
+      z + 1 > player.pos.z - HW && z < player.pos.z + HW &&
+      y + 1 > player.pos.y && y < player.pos.y + PH;
+    if (!get(x, y, z) && !overlapsPlayer) { set(x, y, z, hotbarIds[hotbarSel]); rebuild(); }
+  }
+});
+
+// ---------- hotbar UI ----------
+const hotbarEl = document.getElementById('hotbar');
+hotbarIds.forEach((t, i) => {
+  const slot = document.createElement('div');
+  slot.className = 'slot';
+  slot.innerHTML = `<span>${i + 1}</span>`;
+  const img = document.createElement('img');
+  img.src = ICON_TEX[t].canvas.toDataURL();
+  slot.appendChild(img);
+  slot.title = TYPES[t].name;
+  hotbarEl.appendChild(slot);
+});
+function selectSlot(i) {
+  hotbarSel = i;
+  [...hotbarEl.children].forEach((s, j) => s.classList.toggle('sel', j === i));
+}
+selectSlot(0);
+
+// ---------- main loop ----------
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+const clock = new THREE.Clock();
+function tick() {
+  requestAnimationFrame(tick);
+  const dt = Math.min(clock.getDelta(), 0.05);
+
+  // movement relative to yaw
+  const speed = 5.5;
+  let fx = 0, fz = 0;
+  if (keysDown.KeyW) fz -= 1;
+  if (keysDown.KeyS) fz += 1;
+  if (keysDown.KeyA) fx -= 1;
+  if (keysDown.KeyD) fx += 1;
+  const len = Math.hypot(fx, fz) || 1;
+  const sin = Math.sin(yaw), cos = Math.cos(yaw);
+  player.vel.x = (fx * cos - fz * sin) / len * speed;
+  player.vel.z = (fx * sin + fz * cos) / len * speed;
+
+  if (keysDown.Space && onGround) { player.vel.y = 8.2; onGround = false; }
+  player.vel.y = Math.max(player.vel.y - 24 * dt, -40);
+
+  // per-axis move with collision
+  const p = player.pos;
+  p.x += player.vel.x * dt;
+  if (collides(p)) { p.x -= player.vel.x * dt; player.vel.x = 0; }
+  p.z += player.vel.z * dt;
+  if (collides(p)) { p.z -= player.vel.z * dt; player.vel.z = 0; }
+  p.y += player.vel.y * dt;
+  onGround = false;
+  if (collides(p)) {
+    p.y -= player.vel.y * dt;
+    if (player.vel.y < 0) onGround = true;
+    player.vel.y = 0;
+  }
+  if (p.y < -20) { p.copy(SPAWN); player.vel.set(0, 0, 0); }
+
+  camera.position.set(p.x, p.y + EYE, p.z);
+  camera.rotation.y = yaw;
+  camera.rotation.x = pitch;
+
+  const hit = document.pointerLockElement ? pick() : null;
+  outline.visible = !!hit;
+  if (hit) outline.position.set(hit.del[0] + 0.5, hit.del[1] + 0.5, hit.del[2] + 0.5);
+
+  renderer.render(scene, camera);
+}
+tick();
+</script>
+</body>
+</html>

@@ -165,7 +165,7 @@
   "id": "029-step-3.7-flash-q4-k-s",
   "path": "games/029-step-3.7-flash-q4-k-s/index.html",
   "status": "partial",
-  "note": "Uncaught ReferenceError: blockGeom is not defined"
+  "note": "blockGeom 미정의 — 청크 재생성(블록 파괴/설치) 시 ReferenceError"
  },
  {
   "id": "030-step-proxy",
@@ -248,7 +248,19 @@
  {
   "id": "045-inkling-2-mini-sq-20",
   "path": "games/045-inkling-2-mini-sq-20/index.html",
-  "status": "broken",
-  "note": "매 프레임 오류: Uncaught RangeError: Maximum call stack size exceeded"
+  "status": "ok",
+  "note": ""
+ },
+ {
+  "id": "046-inkling-2-mini-sq-20-2",
+  "path": "games/046-inkling-2-mini-sq-20-2/index.html",
+  "status": "ok",
+  "note": ""
+ },
+ {
+  "id": "047-qwen4-35b-fp8",
+  "path": "games/047-qwen4-35b-fp8/index.html",
+  "status": "ok",
+  "note": ""
  }
 ]

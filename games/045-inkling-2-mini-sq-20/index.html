@@ -5,472 +5,476 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>VoxelCraft — Minecraft Clone</title>
 <style>
-  * { margin:0; padding:0; box-sizing:border-box; }
-  html,body { width:100%; height:100%; overflow:hidden; background:#87ceeb; font-family:'Courier New',monospace; }
-  #game { position:fixed; inset:0; }
-  canvas { display:block; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #87ceeb; font-family: 'Courier New', monospace; }
+  #game { position: fixed; inset: 0; }
+  canvas { display: block; }
   #crosshair {
-    position:fixed; left:50%; top:50%; width:22px; height:22px;
-    transform:translate(-50%,-50%); pointer-events:none; z-index:10;
+    position: fixed; left: 50%; top: 50%; width: 22px; height: 22px;
+    transform: translate(-50%, -50%); pointer-events: none; z-index: 10;
   }
   #crosshair::before, #crosshair::after {
-    content:''; position:absolute; background:#fff; mix-blend-mode:difference;
+    content: ''; position: absolute; background: #fff; box-shadow: 0 0 2px #000;
   }
-  #crosshair::before { left:50%; top:0; width:2px; height:100%; transform:translateX(-50%); }
-  #crosshair::after { top:50%; left:0; height:2px; width:100%; transform:translateY(-50%); }
-  #hud {
-    position:fixed; left:50%; bottom:18px; transform:translateX(-50%);
-    display:flex; gap:6px; z-index:10; pointer-events:none;
+  #crosshair::before { left: 50%; top: 0; width: 2px; height: 100%; transform: translateX(-50%); }
+  #crosshair::after { top: 50%; left: 0; height: 2px; width: 100%; transform: translateY(-50%); }
+  #hotbar {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 6px; z-index: 10; pointer-events: none;
   }
   .slot {
-    width:56px; height:56px; border:3px solid #3a3a3a; border-radius:6px;
-    background:rgba(0,0,0,.45); display:flex; flex-direction:column; align-items:center; justify-content:center;
-    color:#fff; font-size:10px; text-align:center; line-height:1.2;
+    width: 52px; height: 52px; border: 3px solid #3a3a3a; border-radius: 6px;
+    background: rgba(0,0,0,0.45); display: flex; align-items: center; justify-content: center;
+    position: relative; transition: border-color .1s, transform .1s;
   }
-  .slot.active { border-color:#fff; box-shadow:0 0 12px rgba(255,255,255,.6); }
-  .swatch { width:26px; height:26px; border-radius:4px; border:2px solid rgba(255,255,255,.35); margin-bottom:3px; }
+  .slot.active { border-color: #fff; transform: scale(1.15); }
+  .slot canvas { width: 40px; height: 40px; image-rendering: pixelated; }
+  .slot .num { position: absolute; top: 1px; left: 4px; font-size: 10px; color: #fff; text-shadow: 1px 1px 0 #000; }
   #overlay {
-    position:fixed; inset:0; background:rgba(0,0,0,.72); z-index:20;
-    display:flex; flex-direction:column; align-items:center; justify-content:center; color:#fff; text-align:center;
+    position: fixed; inset: 0; z-index: 20; background: rgba(10,14,20,0.82);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: #fff; text-align: center; cursor: pointer;
   }
-  #overlay h1 { font-size:52px; letter-spacing:4px; text-shadow:4px 4px 0 #000; margin-bottom:10px; }
-  #overlay p { font-size:16px; opacity:.9; margin:6px 0; }
-  #overlay .keys { margin-top:18px; font-size:13px; opacity:.75; line-height:1.9; }
-  #startBtn {
-    margin-top:26px; padding:14px 42px; font-size:20px; font-family:inherit; font-weight:bold;
-    background:#4caf50; color:#fff; border:none; border-radius:8px; cursor:pointer; letter-spacing:2px;
-    box-shadow:0 6px 0 #2e7d32;
-  }
-  #startBtn:active { transform:translateY(4px); box-shadow:0 2px 0 #2e7d32; }
-  #hint {
-    position:fixed; top:14px; left:50%; transform:translateX(-50%); z-index:10;
-    color:#fff; background:rgba(0,0,0,.45); padding:6px 16px; border-radius:20px; font-size:13px;
-    pointer-events:none; transition:opacity .4s;
-  }
-  #fps { position:fixed; top:12px; right:14px; color:#fff; background:rgba(0,0,0,.4); padding:4px 10px; border-radius:6px; font-size:12px; z-index:10; }
+  #overlay h1 { font-size: 52px; letter-spacing: 4px; color: #7ee06a; text-shadow: 3px 3px 0 #1d4d16; margin-bottom: 10px; }
+  #overlay p { color: #cfd8dc; margin: 6px 0; font-size: 15px; }
+  #overlay .keys { margin-top: 18px; font-size: 13px; color: #9fb3bd; line-height: 1.9; }
+  #overlay .start { margin-top: 26px; padding: 12px 34px; border: 3px solid #7ee06a; border-radius: 8px; font-size: 20px; color: #7ee06a; letter-spacing: 2px; animation: pulse 1.4s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.55; } }
+  #hint { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 10; color: #fff; background: rgba(0,0,0,0.4); padding: 6px 14px; border-radius: 6px; font-size: 12px; pointer-events: none; }
 </style>
 </head>
 <body>
 <div id="game"></div>
 <div id="crosshair"></div>
-<div id="hint">Click to play — WASD move · Space jump · Left-click break · Right-click place</div>
-<div id="fps">60 FPS</div>
-<div id="hud"></div>
+<div id="hint">Left click: break &nbsp;•&nbsp; Right click: place &nbsp;•&nbsp; 1-8: select &nbsp;•&nbsp; Space: jump &nbsp;•&nbsp; Esc: menu</div>
+<div id="hotbar"></div>
 <div id="overlay">
-  <h1>⛏ VOXELCRAFT</h1>
-  <p>A tiny Minecraft clone in one HTML file</p>
+  <h1>VOXELCRAFT</h1>
+  <p>A tiny Minecraft clone in a single HTML file</p>
   <div class="keys">
-    W A S D — move &nbsp;·&nbsp; Mouse — look &nbsp;·&nbsp; Space — jump<br>
-    Left click — break block &nbsp;·&nbsp; Right click — place block<br>
-    1–6 — select block &nbsp;·&nbsp; Esc — pause
+    WASD — move &nbsp;•&nbsp; Mouse — look &nbsp;•&nbsp; Space — jump<br>
+    Left click — break block &nbsp;•&nbsp; Right click — place block<br>
+    1–8 — select block &nbsp;•&nbsp; Shift — sprint
   </div>
-  <button id="startBtn">PLAY</button>
+  <div class="start">CLICK TO PLAY</div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-(function(){
-'use strict';
+(function () {
+  'use strict';
 
-// ---------- Config ----------
-const WORLD_SIZE = 48;          // blocks per side
-const WORLD_HEIGHT = 24;
-const BLOCK = 1;
-const GRAVITY = 22;
-const JUMP_V = 8.2;
-const MOVE_SPEED = 5.2;
-const REACH = 6;
+  // ---------- Seeded RNG ----------
+  let seed = 1337;
+  function rand() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
 
-// Block types: id -> {name, color, topColor?}
-const BLOCKS = {
-  0: null,
-  1: { name:'Grass',  color:0x5a9e3f, top:0x6fbf4a },
-  2: { name:'Dirt',   color:0x7a5230 },
-  3: { name:'Stone',  color:0x7d7d7d },
-  4: { name:'Wood',   color:0x8a5a2b },
-  5: { name:'Leaves', color:0x2f7a2f },
-  6: { name:'Sand',   color:0xd9c27a },
-  7: { name:'Brick',  color:0x9c4a3c },
-};
-const HOTBAR = [1,2,3,4,5,6];
+  // ---------- Value noise ----------
+  function hash2(x, y) {
+    let h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+    return h - Math.floor(h);
+  }
+  function smooth(t) { return t * t * (3 - 2 * t); }
+  function noise2(x, y) {
+    const xi = Math.floor(x), yi = Math.floor(y);
+    const xf = x - xi, yf = y - yi;
+    const a = hash2(xi, yi), b = hash2(xi + 1, yi), c = hash2(xi, yi + 1), d = hash2(xi + 1, yi + 1);
+    const u = smooth(xf), v = smooth(yf);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  }
+  function fbm(x, y) {
+    return noise2(x, y) * 0.6 + noise2(x * 2.1, y * 2.1) * 0.3 + noise2(x * 4.3, y * 4.3) * 0.1;
+  }
 
-// ---------- World gen ----------
-function hash(x,y,z){
-  let h = Math.sin(x*127.1 + y*311.7 + z*74.7) * 43758.5453;
-  return h - Math.floor(h);
-}
-function noise2(x,z){
-  const xi=Math.floor(x), zi=Math.floor(z), xf=x-xi, zf=z-zi;
-  const s=(a,b)=>hash(a,0,b);
-  const u=xf*xf*(3-2*xf), v=zf*zf*(3-2*zf);
-  const a=s(xi,zi), b=s(xi+1,zi), c=s(xi,zi+1), d=s(xi+1,zi+1);
-  return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;
-}
-function fbm(x,z){
-  return noise2(x,z)*0.6 + noise2(x*2.1,z*2.1)*0.3 + noise2(x*4.3,z*4.3)*0.1;
-}
+  // ---------- Block definitions ----------
+  const BLOCKS = {
+    GRASS:  { name: 'Grass',  top: 'grass', side: 'grass_side', bottom: 'dirt' },
+    DIRT:   { name: 'Dirt',   top: 'dirt',  side: 'dirt',       bottom: 'dirt' },
+    STONE:  { name: 'Stone',  top: 'stone', side: 'stone',      bottom: 'stone' },
+    SAND:   { name: 'Sand',   top: 'sand',  side: 'sand',       bottom: 'sand' },
+    LOG:    { name: 'Log',    top: 'log_top', side: 'log_side', bottom: 'log_top' },
+    LEAVES: { name: 'Leaves', top: 'leaves', side: 'leaves',    bottom: 'leaves' },
+    PLANKS: { name: 'Planks', top: 'planks', side: 'planks',    bottom: 'planks' },
+    COBBLE: { name: 'Cobble', top: 'cobble', side: 'cobble',    bottom: 'cobble' },
+  };
+  const PALETTE = ['GRASS', 'DIRT', 'STONE', 'SAND', 'LOG', 'LEAVES', 'PLANKS', 'COBBLE'];
 
-const world = new Uint8Array(WORLD_SIZE*WORLD_SIZE*WORLD_HEIGHT);
-const idx = (x,y,z)=> (y*WORLD_SIZE + z)*WORLD_SIZE + x;
-const inBounds = (x,y,z)=> x>=0 && x<WORLD_SIZE && y>=0 && y<WORLD_HEIGHT && z>=0 && z<WORLD_SIZE;
-
-function genWorld(){
-  for(let x=0;x<WORLD_SIZE;x++){
-    for(let z=0;z<WORLD_SIZE;z++){
-      const h = Math.floor(6 + fbm(x*0.09, z*0.09)*9);
-      for(let y=0;y<WORLD_HEIGHT;y++){
-        let id = 0;
-        if(y < h-3) id = 3;                 // stone
-        else if(y < h) id = 2;              // dirt
-        if(y === h-1) id = 1;               // grass top
-        if(y === h-1 && h < 7) id = 6;      // sand near water level
-        if(y === h-1 && h >= 7 && h < 8) id = 6;
-        world[idx(x,y,z)] = id;
-      }
-      // trees
-      if(hash(x,7,z) > 0.93 && h >= 7){
-        const trunkH = 3 + Math.floor(hash(x,8,z)*3);
-        for(let t=1;t<=trunkH;t++){
-          const ty = h + t;
-          if(ty < WORLD_HEIGHT) world[idx(x,ty,z)] = 4;
-        }
-        const top = h + trunkH;
-        for(let dx=-2;dx<=2;dx++) for(let dz=-2;dz<=2;dz++) for(let dy=-1;dy<=1;dy++){
-          const lx=x+dx, lz=z+dz, ly=top+dy;
-          if(inBounds(lx,ly,lz) && Math.abs(dx)+Math.abs(dz)+Math.abs(dy) <= 3){
-            if(world[idx(lx,ly,lz)]===0) world[idx(lx,ly,lz)] = 5;
-          }
-        }
-      }
+  // ---------- Procedural textures ----------
+  function makeTexture(draw) {
+    const c = document.createElement('canvas'); c.width = c.height = 16;
+    const ctx = c.getContext('2d');
+    draw(ctx);
+    const tex = new THREE.CanvasTexture(c);
+    tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter;
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    return tex;
+  }
+  function speckle(ctx, base, spots, n, size) {
+    ctx.fillStyle = base; ctx.fillRect(0, 0, 16, 16);
+    for (let i = 0; i < n; i++) {
+      ctx.fillStyle = spots[Math.floor(rand() * spots.length)];
+      ctx.fillRect(Math.floor(rand() * 16), Math.floor(rand() * 16), size || 1, size || 1);
     }
   }
-}
-
-// ---------- Three.js setup ----------
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x87ceeb);
-scene.fog = new THREE.Fog(0x87ceeb, 30, 90);
-
-const camera = new THREE.PerspectiveCamera(75, innerWidth/innerHeight, 0.1, 200);
-const renderer = new THREE.WebGLRenderer({ antialias:true });
-renderer.setSize(innerWidth, innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-document.getElementById('game').appendChild(renderer.domElement);
-
-const hemi = new THREE.HemisphereLight(0xbfe3ff, 0x5a7a4a, 0.9);
-scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xfff2d8, 1.1);
-sun.position.set(30, 50, 20);
-sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-sun.shadow.camera.left = -40; sun.shadow.camera.right = 40;
-sun.shadow.camera.top = 40; sun.shadow.camera.bottom = -40;
-sun.shadow.camera.far = 120;
-scene.add(sun);
-scene.add(sun.target);
-
-// ---------- Meshes ----------
-const blockGeo = new THREE.BoxGeometry(1,1,1);
-const materials = {};
-for(const id in BLOCKS){
-  const b = BLOCKS[id];
-  if(!b) continue;
-  const top = new THREE.MeshLambertMaterial({ color: b.top || b.color });
-  const side = new THREE.MeshLambertMaterial({ color: b.color });
-  const bottom = new THREE.MeshLambertMaterial({ color: b.color });
-  materials[id] = [side, side, top, bottom, side, side];
-}
-
-const meshGroup = new THREE.Group();
-scene.add(meshGroup);
-const blockMeshes = new Map(); // key -> mesh
-
-function key(x,y,z){ return x+','+y+','+z; }
-
-function addBlockMesh(x,y,z,id){
-  const m = new THREE.Mesh(blockGeo, materials[id]);
-  m.position.set(x+0.5, y+0.5, z+0.5);
-  m.castShadow = true; m.receiveShadow = true;
-  m.userData = {x,y,z,id};
-  meshGroup.add(m);
-  blockMeshes.set(key(x,y,z), m);
-}
-function removeBlockMesh(x,y,z){
-  const m = blockMeshes.get(key(x,y,z));
-  if(m){ meshGroup.remove(m); blockMeshes.delete(key(x,y,z)); }
-}
-
-function rebuildMeshes(){
-  // clear
-  for(const m of blockMeshes.values()) meshGroup.remove(m);
-  blockMeshes.clear();
-  for(let x=0;x<WORLD_SIZE;x++) for(let y=0;y<WORLD_HEIGHT;y++) for(let z=0;z<WORLD_SIZE;z++){
-    const id = world[idx(x,y,z)];
-    if(id) addBlockMesh(x,y,z,id);
-  }
-}
-
-// ---------- Player ----------
-const player = {
-  pos: new THREE.Vector3(WORLD_SIZE/2, 30, WORLD_SIZE/2),
-  vel: new THREE.Vector3(),
-  yaw: 0, pitch: 0,
-  onGround: false,
-  radius: 0.35, height: 1.8,
-};
-
-// ---------- Input ----------
-const keys = {};
-let selected = 1;
-let locked = false;
-
-addEventListener('keydown', e=>{
-  keys[e.code] = true;
-  if(e.code.startsWith('Digit')){
-    const n = parseInt(e.code.slice(5));
-    if(n>=1 && n<=HOTBAR.length) selected = HOTBAR[n-1];
-  }
-});
-addEventListener('keyup', e=> keys[e.code] = false);
-
-const overlay = document.getElementById('overlay');
-const startBtn = document.getElementById('startBtn');
-const hint = document.getElementById('hint');
-
-startBtn.addEventListener('click', ()=>{
-  overlay.style.display = 'none';
-  renderer.domElement.requestPointerLock();
-});
-document.addEventListener('pointerlockchange', ()=>{
-  locked = document.pointerLockElement === renderer.domElement;
-  if(!locked){
-    overlay.style.display = 'flex';
-    overlay.querySelector('h1').textContent = '⏸ PAUSED';
-    overlay.querySelector('p').textContent = 'Click to resume';
-    startBtn.textContent = 'RESUME';
-  } else {
-    overlay.style.display = 'none';
-    hint.style.opacity = '1';
-    setTimeout(()=> hint.style.opacity = '0', 4000);
-  }
-});
-
-document.addEventListener('mousemove', e=>{
-  if(!locked) return;
-  player.yaw -= e.movementX * 0.0023;
-  player.pitch -= e.movementY * 0.0023;
-  player.pitch = Math.max(-Math.PI/2+0.01, Math.min(Math.PI/2-0.01, player.pitch));
-});
-
-// ---------- Raycast for block interaction ----------
-const raycaster = new THREE.Raycaster();
-raycaster.far = REACH;
-
-function pickBlock(){
-  raycaster.setFromCamera({x:0,y:0}, camera);
-  const meshes = [...blockMeshes.values()];
-  const hits = raycaster.intersectObjects(meshes, false);
-  if(hits.length){
-    const hit = hits[0];
-    const m = hit.object;
-    const n = hit.face.normal.clone();
-    // transform normal to world (mesh not rotated, so fine)
-    const bx = m.userData.x, by = m.userData.y, bz = m.userData.z;
-    return {
-      block: {x:bx,y:by,z:bz},
-      place: {x:bx+Math.round(n.x), y:by+Math.round(n.y), z:bz+Math.round(n.z)}
-    };
-  }
-  return null;
-}
-
-function breakBlock(){
-  const p = pickBlock();
-  if(!p) return;
-  const {x,y,z} = p.block;
-  if(!inBounds(x,y,z)) return;
-  world[idx(x,y,z)] = 0;
-  removeBlockMesh(x,y,z);
-}
-function placeBlock(){
-  const p = pickBlock();
-  if(!p) return;
-  const {x,y,z} = p.place;
-  if(!inBounds(x,y,z)) return;
-  if(world[idx(x,y,z)] !== 0) return;
-  // don't place inside player
-  const px = player.pos.x, py = player.pos.y, pz = player.pos.z;
-  if(x+0.5 > px-0.4 && x+0.5 < px+0.4 && z+0.5 > pz-0.4 && z+0.5 < pz+0.4 && y+0.5 > py-1.7 && y+0.5 < py+0.2) return;
-  world[idx(x,y,z)] = selected;
-  addBlockMesh(x,y,z,selected);
-}
-
-renderer.domElement.addEventListener('mousedown', e=>{
-  if(!locked) return;
-  if(e.button === 0) breakBlock();
-  else if(e.button === 2) placeBlock();
-});
-renderer.domElement.addEventListener('contextmenu', e=> e.preventDefault());
-
-// ---------- HUD ----------
-const hud = document.getElementById('hud');
-function buildHUD(){
-  hud.innerHTML = '';
-  HOTBAR.forEach((id,i)=>{
-    const b = BLOCKS[id];
-    const div = document.createElement('div');
-    div.className = 'slot' + (id===selected ? ' active' : '');
-    div.innerHTML = `<div class="swatch" style="background:#${(b.top||b.color).toString(16).padStart(6,'0')}"></div><span>${i+1} ${b.name}</span>`;
-    hud.appendChild(div);
+  const TEX = {};
+  TEX.grass = makeTexture(ctx => speckle(ctx, '#5fae3f', ['#4f9a33', '#6fc24e', '#3f7d28'], 90));
+  TEX.grass_side = makeTexture(ctx => {
+    speckle(ctx, '#7a5230', ['#6b4527', '#8a5f3a', '#5d3d22'], 90);
+    ctx.fillStyle = '#5fae3f'; ctx.fillRect(0, 0, 16, 4);
+    ctx.fillStyle = '#4f9a33';
+    for (let x = 0; x < 16; x++) if (rand() < 0.6) ctx.fillRect(x, 4, 1, 1 + Math.floor(rand() * 2));
   });
-}
-
-// ---------- Physics ----------
-function collide(pos, vel){
-  // simple AABB vs voxel grid
-  const r = player.radius;
-  const h = player.height;
-  // X axis
-  let nx = pos.x + vel.x;
-  if(checkAABB(nx, pos.y, pos.z, r, h)) nx = pos.x;
-  pos.x = nx;
-  // Z axis
-  let nz = pos.z + vel.z;
-  if(checkAABB(pos.x, pos.y, nz, r, h)) nz = pos.z;
-  pos.z = nz;
-  // Y axis
-  let ny = pos.y + vel.y;
-  player.onGround = false;
-  if(checkAABB(pos.x, ny, pos.z, r, h)){
-    if(vel.y < 0){
-      // land
-      const feet = ny - h;
-      const top = Math.floor(feet) + 1;
-      ny = top + h;
-      player.onGround = true;
+  TEX.dirt = makeTexture(ctx => speckle(ctx, '#7a5230', ['#6b4527', '#8a5f3a', '#5d3d22'], 90));
+  TEX.stone = makeTexture(ctx => speckle(ctx, '#7d7d7d', ['#6e6e6e', '#8d8d8d', '#5f5f5f'], 110));
+  TEX.sand = makeTexture(ctx => speckle(ctx, '#e0d29a', ['#d3c288', '#ecdfad', '#c4b078'], 90));
+  TEX.log_side = makeTexture(ctx => {
+    ctx.fillStyle = '#5d3d22'; ctx.fillRect(0, 0, 16, 16);
+    for (let x = 0; x < 16; x += 3) { ctx.fillStyle = '#4a2f1a'; ctx.fillRect(x, 0, 1, 16); }
+    speckle(ctx, '#5d3d22', ['#4a2f1a', '#6e4a2c'], 40);
+  });
+  TEX.log_top = makeTexture(ctx => {
+    ctx.fillStyle = '#c9a86a'; ctx.fillRect(0, 0, 16, 16);
+    ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 1;
+    ctx.strokeRect(2.5, 2.5, 11, 11); ctx.strokeRect(5.5, 5.5, 5, 5);
+    ctx.fillStyle = '#8a6a3a'; ctx.fillRect(7, 7, 2, 2);
+  });
+  TEX.leaves = makeTexture(ctx => speckle(ctx, '#2f6b23', ['#265a1c', '#3d7f2e', '#1f4d17'], 130));
+  TEX.planks = makeTexture(ctx => {
+    ctx.fillStyle = '#a97c46'; ctx.fillRect(0, 0, 16, 16);
+    ctx.fillStyle = '#8a6234';
+    ctx.fillRect(0, 0, 16, 1); ctx.fillRect(0, 5, 16, 1); ctx.fillRect(0, 10, 16, 1); ctx.fillRect(0, 15, 16, 1);
+    ctx.fillRect(4, 1, 1, 4); ctx.fillRect(11, 6, 1, 4); ctx.fillRect(7, 11, 1, 4);
+  });
+  TEX.cobble = makeTexture(ctx => {
+    ctx.fillStyle = '#4c4c4c'; ctx.fillRect(0, 0, 16, 16);
+    for (let i = 0; i < 14; i++) {
+      const x = Math.floor(rand() * 14), y = Math.floor(rand() * 14);
+      ctx.fillStyle = ['#7d7d7d', '#8d8d8d', '#6e6e6e'][Math.floor(rand() * 3)];
+      ctx.fillRect(x, y, 3 + Math.floor(rand() * 3), 2 + Math.floor(rand() * 2));
     }
-    vel.y = 0;
-  }
-  pos.y = ny;
-}
-function checkAABB(px, py, pz, r, h){
-  const minX = Math.floor(px - r), maxX = Math.floor(px + r);
-  const minY = Math.floor(py - h), maxY = Math.floor(py);
-  const minZ = Math.floor(pz - r), maxZ = Math.floor(pz + r);
-  for(let x=minX;x<=maxX;x++) for(let y=minY;y<=maxY;y++) for(let z=minZ;z<=maxZ;z++){
-    if(!inBounds(x,y,z)){
-      if(y<0) return true; // floor
-      continue;
+  });
+
+  // ---------- World ----------
+  const WORLD = 48, HEIGHT = 24;
+  const world = new Map(); // key "x,y,z" -> blockId
+  const key = (x, y, z) => x + ',' + y + ',' + z;
+  const getBlock = (x, y, z) => world.get(key(x, y, z)) || null;
+  const setBlock = (x, y, z, id) => {
+    if (id === null) world.delete(key(x, y, z));
+    else world.set(key(x, y, z), id);
+  };
+
+  const heights = [];
+  for (let x = 0; x < WORLD; x++) {
+    heights[x] = [];
+    for (let z = 0; z < WORLD; z++) {
+      const h = Math.floor(6 + fbm(x * 0.09, z * 0.09) * 11);
+      heights[x][z] = h;
     }
-    if(world[idx(x,y,z)] !== 0) return true;
   }
-  return false;
-}
+  for (let x = 0; x < WORLD; x++) {
+    for (let z = 0; z < WORLD; z++) {
+      const h = heights[x][z];
+      for (let y = 0; y < h; y++) {
+        let id;
+        if (y === h - 1) {
+          if (h <= 6) id = 'SAND';
+          else id = 'GRASS';
+        } else if (y >= h - 4) id = 'DIRT';
+        else id = 'STONE';
+        setBlock(x, y, z, id);
+      }
+    }
+  }
+  // Trees
+  for (let i = 0; i < 26; i++) {
+    const x = 2 + Math.floor(rand() * (WORLD - 4));
+    const z = 2 + Math.floor(rand() * (WORLD - 4));
+    const h = heights[x][z];
+    if (h <= 6) continue;
+    const trunkH = 4 + Math.floor(rand() * 3);
+    for (let y = 0; y < trunkH; y++) setBlock(x, h + y, z, 'LOG');
+    const top = h + trunkH;
+    for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) for (let dy = -2; dy <= 1; dy++) {
+      if (Math.abs(dx) === 2 && Math.abs(dz) === 2) continue;
+      if (dy === -2 && (Math.abs(dx) === 2 || Math.abs(dz) === 2)) continue;
+      const bx = x + dx, bz = z + dz, by = top + dy;
+      if (bx < 0 || bz < 0 || bx >= WORLD || bz >= WORLD) continue;
+      if (getBlock(bx, by, bz) === null) setBlock(bx, by, bz, 'LEAVES');
+    }
+    setBlock(x, top + 1, z, 'LEAVES');
+  }
 
-// ---------- Main loop ----------
-const clock = new THREE.Clock();
-let fpsFrames = 0, fpsTime = 0;
-const fpsEl = document.getElementById('fps');
+  // ---------- Three.js setup ----------
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x87ceeb);
+  scene.fog = new THREE.Fog(0x87ceeb, 40, 110);
 
-function animate(){
-  requestAnimationFrame(animate);
-  const dt = Math.min(clock.getDelta(), 0.05);
+  const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 200);
 
-  if(locked){
-    // movement
-    const forward = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
-    const right = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
-    const move = new THREE.Vector3();
-    if(keys['KeyW']) move.add(forward);
-    if(keys['KeyS']) move.sub(forward);
-    if(keys['KeyD']) move.add(right);
-    if(keys['KeyA']) move.sub(right);
-    if(move.lengthSq() > 0) move.normalize().multiplyScalar(MOVE_SPEED);
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  document.getElementById('game').appendChild(renderer.domElement);
 
-    player.vel.x = move.x;
-    player.vel.z = move.z;
+  const hemi = new THREE.HemisphereLight(0xbfe3ff, 0x5a7a3a, 0.9);
+  scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xfff2d8, 1.1);
+  sun.position.set(40, 70, 25);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.left = -60; sun.shadow.camera.right = 60;
+  sun.shadow.camera.top = 60; sun.shadow.camera.bottom = -60;
+  sun.shadow.camera.far = 200;
+  scene.add(sun);
 
-    if(keys['Space'] && player.onGround){
-      player.vel.y = JUMP_V;
+  // Ground plane (under world)
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(400, 400),
+    new THREE.MeshLambertMaterial({ color: 0x4a7a35 })
+  );
+  ground.rotation.x = -Math.PI / 2; ground.position.y = -0.01;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  // ---------- Block meshes (instanced) ----------
+  const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+  const blockMeshes = {}; // id -> { mesh, positions: [] }
+
+  function buildMeshes() {
+    // remove old
+    for (const id in blockMeshes) { scene.remove(blockMeshes[id].mesh); blockMeshes[id].mesh.dispose(); }
+    for (const k in blockMeshes) delete blockMeshes[k];
+
+    const byType = {};
+    world.forEach((id, k) => {
+      const [x, y, z] = k.split(',').map(Number);
+      // cull fully-enclosed blocks
+      const exposed =
+        getBlock(x + 1, y, z) === null || getBlock(x - 1, y, z) === null ||
+        getBlock(x, y + 1, z) === null || getBlock(x, y - 1, z) === null ||
+        getBlock(x, y, z + 1) === null || getBlock(x, y, z - 1) === null;
+      if (!exposed) return;
+      (byType[id] = byType[id] || []).push([x, y, z]);
+    });
+
+    for (const id in byType) {
+      const def = BLOCKS[id];
+      const mats = [
+        new THREE.MeshLambertMaterial({ map: TEX[def.side] }),
+        new THREE.MeshLambertMaterial({ map: TEX[def.side] }),
+        new THREE.MeshLambertMaterial({ map: TEX[def.top] }),
+        new THREE.MeshLambertMaterial({ map: TEX[def.bottom] }),
+        new THREE.MeshLambertMaterial({ map: TEX[def.side] }),
+        new THREE.MeshLambertMaterial({ map: TEX[def.side] }),
+      ];
+      const mesh = new THREE.InstancedMesh(boxGeo, mats, byType[id].length);
+      const m = new THREE.Matrix4();
+      byType[id].forEach(([x, y, z], i) => {
+        m.makeTranslation(x + 0.5, y + 0.5, z + 0.5);
+        mesh.setMatrixAt(i, m);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.castShadow = true; mesh.receiveShadow = true;
+      mesh.userData = { id, positions: byType[id] };
+      scene.add(mesh);
+      blockMeshes[id] = { mesh, positions: byType[id] };
+    }
+  }
+  buildMeshes();
+
+  // ---------- Player ----------
+  const player = {
+    pos: new THREE.Vector3(WORLD / 2, 30, WORLD / 2),
+    vel: new THREE.Vector3(),
+    yaw: 0, pitch: 0,
+    height: 1.8, radius: 0.35,
+    onGround: false,
+  };
+  // spawn above terrain
+  player.pos.y = heights[Math.floor(WORLD / 2)][Math.floor(WORLD / 2)] + 3;
+
+  const keys = {};
+  addEventListener('keydown', e => {
+    keys[e.code] = true;
+    if (e.code.startsWith('Digit')) {
+      const n = parseInt(e.code.slice(5));
+      if (n >= 1 && n <= PALETTE.length) selected = n - 1;
+    }
+    if (e.code === 'Space') e.preventDefault();
+  });
+  addEventListener('keyup', e => keys[e.code] = false);
+
+  // Pointer lock
+  const overlay = document.getElementById('overlay');
+  const canvas = renderer.domElement;
+  overlay.addEventListener('click', () => canvas.requestPointerLock());
+  document.addEventListener('pointerlockchange', () => {
+    overlay.style.display = document.pointerLockElement === canvas ? 'none' : 'flex';
+  });
+  document.addEventListener('mousemove', e => {
+    if (document.pointerLockElement !== canvas) return;
+    player.yaw -= e.movementX * 0.0025;
+    player.pitch -= e.movementY * 0.0025;
+    player.pitch = Math.max(-Math.PI / 2 + 0.01, Math.min(Math.PI / 2 - 0.01, player.pitch));
+  });
+
+  // ---------- Hotbar ----------
+  let selected = 0;
+  const hotbarEl = document.getElementById('hotbar');
+  const slotCanvases = [];
+  PALETTE.forEach((id, i) => {
+    const slot = document.createElement('div');
+    slot.className = 'slot' + (i === 0 ? ' active' : '');
+    const num = document.createElement('span'); num.className = 'num'; num.textContent = i + 1;
+    const c = document.createElement('canvas'); c.width = c.height = 16;
+    const ctx = c.getContext('2d');
+    const tex = TEX[BLOCKS[id].top].image;
+    ctx.drawImage(tex, 0, 0);
+    slot.appendChild(num); slot.appendChild(c);
+    hotbarEl.appendChild(slot);
+    slotCanvases.push(slot);
+  });
+  function refreshHotbar() {
+    slotCanvases.forEach((s, i) => s.classList.toggle('active', i === selected));
+  }
+
+  // ---------- Interaction ----------
+  const raycaster = new THREE.Raycaster();
+  raycaster.far = 6;
+
+  function pickBlock() {
+    raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+    const meshes = Object.values(blockMeshes).map(b => b.mesh);
+    const hits = raycaster.intersectObjects(meshes);
+    if (!hits.length) return null;
+    const hit = hits[0];
+    const mesh = hit.object;
+    const id = mesh.userData.id;
+    const pos = mesh.userData.positions[hit.instanceId];
+    const normal = hit.face.normal.clone();
+    // face normal is in local space; instanced mesh has no rotation, so it's world space
+    return { id, pos, normal };
+  }
+
+  function breakBlock() {
+    const hit = pickBlock();
+    if (!hit) return;
+    const [x, y, z] = hit.pos;
+    setBlock(x, y, z, null);
+    buildMeshes();
+  }
+  function placeBlock() {
+    const hit = pickBlock();
+    if (!hit) return;
+    const [x, y, z] = hit.pos;
+    const nx = x + Math.round(hit.normal.x), ny = y + Math.round(hit.normal.y), nz = z + Math.round(hit.normal.z);
+    if (ny < 0 || ny >= HEIGHT) return;
+    if (nx < 0 || nz < 0 || nx >= WORLD || nz >= WORLD) return;
+    if (getBlock(nx, ny, nz) !== null) return;
+    // don't place inside player
+    const px = player.pos.x, py = player.pos.y, pz = player.pos.z;
+    if (nx + 0.5 > px - 0.4 && nx + 0.5 < px + 0.4 && ny + 0.5 > py - 1.8 && ny + 0.5 < py && nz + 0.5 > pz - 0.4 && nz + 0.5 < pz + 0.4) return;
+    setBlock(nx, ny, nz, PALETTE[selected]);
+    buildMeshes();
+  }
+
+  canvas.addEventListener('mousedown', e => {
+    if (document.pointerLockElement !== canvas) return;
+    if (e.button === 0) breakBlock();
+    else if (e.button === 2) placeBlock();
+  });
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+  // ---------- Physics ----------
+  function collide(pos, vel) {
+    // AABB: player occupies [pos.x-r, pos.x+r] x [pos.y-height, pos.y] x [pos.z-r, pos.z+r]
+    const r = player.radius, h = player.height;
+    const minX = pos.x - r, maxX = pos.x + r;
+    const minY = pos.y - h, maxY = pos.y;
+    const minZ = pos.z - r, maxZ = pos.z + r;
+    const x0 = Math.floor(minX), x1 = Math.floor(maxX);
+    const y0 = Math.floor(minY), y1 = Math.floor(maxY);
+    const z0 = Math.floor(minZ), z1 = Math.floor(maxZ);
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) {
+      if (getBlock(x, y, z) === null) continue;
+      // overlap
+      if (maxX > x && minX < x + 1 && maxY > y && minY < y + 1 && maxZ > z && minZ < z + 1) {
+        // resolve along smallest penetration axis
+        const dxMin = maxX - x, dxMax = (x + 1) - minX;
+        const dyMin = maxY - y, dyMax = (y + 1) - minY;
+        const dzMin = maxZ - z, dzMax = (z + 1) - minZ;
+        const min = Math.min(dxMin, dxMax, dyMin, dyMax, dzMin, dzMax);
+        if (min === dyMin) { pos.y = y + 1 + h; vel.y = 0; player.onGround = true; }
+        else if (min === dyMax) { pos.y = y - h; vel.y = 0; }
+        else if (min === dxMin) { pos.x = x - r; vel.x = 0; }
+        else if (min === dxMax) { pos.x = x + 1 + r; vel.x = 0; }
+        else if (min === dzMin) { pos.z = z - r; vel.z = 0; }
+        else { pos.z = z + 1 + r; vel.z = 0; }
+      }
+    }
+  }
+
+  // ---------- Loop ----------
+  const clock = new THREE.Clock();
+  function animate() {
+    requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.05);
+
+    if (document.pointerLockElement === canvas) {
+      const speed = keys['ShiftLeft'] || keys['ShiftRight'] ? 7.5 : 4.5;
+      const forward = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+      const right = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+      const move = new THREE.Vector3();
+      if (keys['KeyW']) move.add(forward);
+      if (keys['KeyS']) move.sub(forward);
+      if (keys['KeyD']) move.add(right);
+      if (keys['KeyA']) move.sub(right);
+      if (move.lengthSq() > 0) move.normalize().multiplyScalar(speed);
+
+      player.vel.x = move.x;
+      player.vel.z = move.z;
+      player.vel.y -= 22 * dt;
+      if (keys['Space'] && player.onGround) { player.vel.y = 8.5; player.onGround = false; }
+
+      player.pos.x += player.vel.x * dt;
+      player.pos.y += player.vel.y * dt;
+      player.pos.z += player.vel.z * dt;
       player.onGround = false;
+      collide(player.pos, player.vel);
+
+      // world bounds
+      player.pos.x = Math.max(0.5, Math.min(WORLD - 0.5, player.pos.x));
+      player.pos.z = Math.max(0.5, Math.min(WORLD - 0.5, player.pos.z));
+      if (player.pos.y < -10) { player.pos.set(WORLD / 2, heights[Math.floor(WORLD / 2)][Math.floor(WORLD / 2)] + 3, WORLD / 2); player.vel.set(0, 0, 0); }
     }
-    player.vel.y -= GRAVITY * dt;
 
-    const prevVel = player.vel.clone();
-    collide(player.pos, prevVel);
-    player.vel.y = prevVel.y;
-
-    // world bounds
-    player.pos.x = Math.max(0.5, Math.min(WORLD_SIZE-0.5, player.pos.x));
-    player.pos.z = Math.max(0.5, Math.min(WORLD_SIZE-0.5, player.pos.z));
-    if(player.pos.y < -10){ player.pos.set(WORLD_SIZE/2, 30, WORLD_SIZE/2); player.vel.set(0,0,0); }
-
-    // camera
-    camera.position.set(player.pos.x, player.pos.y, player.pos.z);
+    camera.position.copy(player.pos);
     camera.rotation.order = 'YXZ';
     camera.rotation.y = player.yaw;
     camera.rotation.x = player.pitch;
+
+    renderer.render(scene, camera);
   }
+  animate();
 
-  // sun follows player
-  sun.position.set(player.pos.x + 30, player.pos.y + 40, player.pos.z + 20);
-  sun.target.position.set(player.pos.x, player.pos.y, player.pos.z);
-
-  renderer.render(scene, camera);
-
-  fpsFrames++; fpsTime += dt;
-  if(fpsTime >= 0.5){
-    fpsEl.textContent = Math.round(fpsFrames/fpsTime) + ' FPS';
-    fpsFrames = 0; fpsTime = 0;
-  }
-}
-
-// ---------- Init ----------
-genWorld();
-rebuildMeshes();
-buildHUD();
-
-// find spawn: highest grass near center
-let spawnY = 30;
-for(let y=WORLD_HEIGHT-1;y>=0;y--){
-  if(world[idx(Math.floor(WORLD_SIZE/2), y, Math.floor(WORLD_SIZE/2))] !== 0){
-    spawnY = y + 2; break;
-  }
-}
-player.pos.set(WORLD_SIZE/2, spawnY, WORLD_SIZE/2);
-camera.position.copy(player.pos);
-
-addEventListener('resize', ()=>{
-  camera.aspect = innerWidth/innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
-});
-
-// rebuild HUD active state each frame (cheap)
-setInterval(()=>{
-  const slots = hud.querySelectorAll('.slot');
-  HOTBAR.forEach((id,i)=>{
-    if(slots[i]) slots[i].classList.toggle('active', id===selected);
+  addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
   });
-}, 100);
 
-// test hook: ?autostart hides overlay and renders scene without pointer lock
-const AUTO = location.search.includes('autostart');
-if(AUTO){
-  overlay.style.display = 'none';
-  locked = true;
-  hint.style.opacity = '0';
-}
-let autoFrames = 0;
-const _animate = animate;
-function animate(){
-  if(AUTO && autoFrames >= 30){ renderer.render(scene, camera); return; }
-  autoFrames++;
-  _animate();
-}
-animate();
+  refreshHotbar();
+  // hotbar click-to-select (works when not locked)
+  hotbarEl.addEventListener('click', e => {
+    const slot = e.target.closest('.slot');
+    if (!slot) return;
+    selected = Array.from(hotbarEl.children).indexOf(slot);
+    refreshHotbar();
+  });
+  // update hotbar active state each frame (cheap)
+  setInterval(refreshHotbar, 100);
 })();
 </script>
 </body>
