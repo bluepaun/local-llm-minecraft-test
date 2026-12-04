@@ -1,6 +1,6 @@
 # local-llm-mario-test
 
-> **Prompt:** `"Super Mario Bros 클론 → 단일 HTML (원문 프롬프트는 확인 후 기재)"`
+> **Prompt:** `"make a mario clone game as a single html"`
 
 - 🕹️ **Play:** https://bluepaun.github.io/local-llm-minecraft-test/mario/
 - 🖥️ **HW:** AMD Ryzen AI Max+ 395 “Strix Halo” (128 GB unified memory) · llama.cpp
